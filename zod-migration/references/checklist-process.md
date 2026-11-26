@@ -32,9 +32,10 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-PROCESS.md
 - [ ] **P2** Check existing tests for behaviour coverage and determinate, tight assertions; report gaps, including removable AI-added logic. Mutation testing (Stryker) runs locally only. Coverage improvements go in a separate PR before the refactor.
 - [ ] **P3** When the slice touches OpenAPI-backed validation, generate the Swagger doc before changes, regenerate it afterwards, and report differences (there should be none, or only irrelevant ones).
 - [ ] **P8** ASK: identify a specific bounded slice, present it, and implement nothing until John confirms the scope.
+- [ ] **P79** ASK: propose the slice's migration mode with its release-status evidence, and John confirms it with the scope. Greenfield (unreleased or very few users) parses at runtime and swaps OpenAPI to `createDocument`. Brownfield (widely in production) applies the same strict contracts and types as types only: no new runtime parse, `ValidateSchema` stays, stage 8 is skipped, and each deferred item is recorded in the slice note.
 - [ ] **P9** Propose low-risk slices still in development or not fully released (for example automation, NMI, yard), not a whole domain or a hot path like dispatch. When scope widens, narrow it, stashing work.
 - [ ] **P10** For code already in production, include only endpoints and features you understand and can test manually, and extend automated coverage alongside. Delete the existing OpenAPI only after an entire repo is swapped.
-- [ ] **P11** Keep the first iteration minimal: convert existing input schemas to Zod plus a derived type, or add one real runtime parse to prove the approach. Don't parse data that doesn't need it yet.
+- [ ] **P11** Keep the first iteration minimal: convert existing input schemas to Zod plus a derived type, or, in greenfield, add one real runtime parse to prove the approach. Don't parse data that doesn't need it yet.
 - [ ] **P14** When a pattern change is proposed for one endpoint, survey the rest of the repo and report where else it is warranted or already used. A survey is a report, not permission to implement.
 - [ ] **P73** Write scope findings (for example whether setup or company-admin contain sizeable team code) into the Zod migration planning notes in `~/Github/planning`, tracking each team separately.
 
@@ -43,7 +44,7 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-PROCESS.md
 - [ ] **P20** ASK: write a plan before implementing (detailed if asked; sub-agents or several PRs allowed), ask John your open questions, and flag every place you substitute a custom approach for existing code.
 - [ ] **P57** Plan the work as a small number of PRs (around 2-4), each self-contained, concise and tested, rather than one large PR.
 - [ ] **P5** Before declaring or loosening any type, search `connex-utils-node-v4` zod-contracts, `connex-dao-node-v4`, and recent or open work in them, and report what exists and where.
-- [ ] **P12** ASK: list every object in the slice with a proposed mode, strict by default; propose loose only for existing widely used canonical objects. John confirms all in one batch; re-ask on revisit only if evidence changed.
+- [ ] **P12** ASK: list every object in the slice with a proposed strictness, strict by default; propose a loose read schema only for core canonical objects that other services write and many services read (ticket, project, product, location, vehicle). In brownfield, record it as a loose candidate for when parsing starts. John confirms all in one batch; re-ask on revisit only if evidence changed.
 - [ ] **P25** ASK: if the slice has no zod-contracts domain folder yet, ask whether to create one now or where new and updated types should go, before putting types anywhere.
 - [ ] **P13** ASK: throughout the work, look for constants that should move to -utils; recommend zod-contracts for greenfield or `-node-v4/src/constants` for legacy or risky code, and wait for confirmation.
 - [ ] **P16** Every plan lists concrete opportunities to move schemas, types, constants or test data into -utils and to make existing schemas stricter, as proposals, not silent changes.
@@ -76,9 +77,9 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-PROCESS.md
 - [ ] **P66** Before adding Zod, establish where runtime schemas are used. Add it to `dependencies` only there; type-only consumers (for example -dao) don't install it. Check -utils doesn't force Zod into unrelated consumers.
 - [ ] **P69** Update existing handlers, endpoints, schemas and DAO entries (especially without backward-compatibility concerns) rather than creating parallel new ones.
 - [ ] **P70** Every edit must do something needed. Don't re-add removed code unless demonstrably used, including through "magic" reads. Delete confirmed-unused code with all its references and tests.
-- [ ] **P72** Add no bespoke error-formatting or BadRequest-mapping helpers. Call Zod inline; structured error handling comes later.
+- [ ] **P72** Add no second error-formatting helper. Greenfield parsing uses the `parse-contract` pattern (`cds-bulk-materials-service/backend/v4/common/parse-contract.js`): request failures throw `BadRequest` whose issues are `{ type: 'BAD_REQUEST', code, message }`, with `code` the Zod issue code.
 - [ ] **P76** Mark unresolved domain questions for colleagues, out-of-scope validation work, and types added locally that belong upstream with short code comments or TODOs, not guesses or implementations.
-- [ ] **P75** When a transitional rollout technique is adopted (for example loose parsing of partial canonical read schemas), record in the zod-schema docs when to use it elsewhere and that it is removed later.
+- [ ] **P75** When a transitional rollout technique is adopted (for example loose parsing of a partial read schema for a core canonical object), record in the zod-schema docs when to use it elsewhere and that it is removed later. It is not used for objects outside that core canonical set.
 
 ## Stage 5-8: type rigor, review, tests, OpenAPI
 

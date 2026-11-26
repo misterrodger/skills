@@ -2,6 +2,8 @@
 
 Replace the hand-written JSON Schema and Swagger for the slice with a minimal, Zod-first `zod-openapi` `createDocument`, and keep structural parity with the legacy document.
 
+**Greenfield mode only.** In brownfield mode, skip this stage: add a "Deferred to runtime" row for the `createDocument` swap and the `ValidateSchema` retirement, then finish the slice.
+
 Read [checklist-openapi.md](checklist-openapi.md), all of it, [checklist-process.md](checklist-process.md), section "Stage 5-8", and [stack-map.md](stack-map.md), section "OpenAPI pieces".
 
 ## Steps

@@ -35,6 +35,7 @@ Read [checklist-tests-and-fixtures.md](checklist-tests-and-fixtures.md), part "S
    - Otherwise use `toStrictEqual` with exact values.
    - Use `jest.mocked(...)`, with mock return values typed so that drift shows.
    - Delete tests that only restate a schema or re-test Zod.
+   - Greenfield: test each new parse point, for example a rejected invalid request and a parsed stored record. Brownfield has no new parse points, so there are no runtime parse tests. The contract logic tests in `-utils` and the typed fixtures apply in both modes.
 6. **Type-check the tests.** Add the test and fixture files to the repo's `tsconfig.json` `include`. Fix their type errors in test code, unless the error shows a real contract gap, which goes back to stage 3.
 7. **Self-review.** Go through every line of the stage 7 checklist against the test diff, record the findings in the slice note, and loop until none are left to fix now.
 8. Run the full suites and `type-check` in every repo.

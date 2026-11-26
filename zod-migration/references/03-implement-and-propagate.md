@@ -21,9 +21,11 @@ Read [checklist-process.md](checklist-process.md), section "Stage 3-4", and [sta
    - Don't widen `include` to cover a dependency that is out of scope.
 6. **Apps.**
    - Replace local types with `@import` from the contracts and the DAO.
-   - Parse at the boundary with the imported shared schema, using `parse` where the existing error mapper owns the response and `safeParse` where the handler turns a failure into a specific result.
-   - Move the BFF onto the same shared schema.
-   - Delete hand-written validation and local schemas that the contract now covers.
+   - Greenfield:
+     - Parse at the boundary with the shared helper, the pattern in `cds-bulk-materials-service/backend/v4/common/parse-contract.js`. A request failure throws `BadRequest` with one `{ type: 'BAD_REQUEST', code, message }` issue per Zod issue. `code` is the Zod issue code (for example `invalid_type`), not `ValidateSchema`'s keyword (`TYPE`, `REQUIRED`). Don't add a second error formatter.
+     - Move the BFF onto the same shared schema.
+     - Delete hand-written validation and local schemas that the contract now covers.
+   - Brownfield: attach the types only. Add no `parse` or `safeParse`, and leave `ValidateSchema`, the JSON schemas and the BFF validation as they are. Nothing coerces: schemas describe null with `.nullish()`, so type each request payload with `z.infer` of its schema ([null-handling.md](null-handling.md), section 5). Don't change runtime code to strip or coerce null. Record each parse point in the slice note's "Deferred to runtime" table.
    - Keep inner functions receiving what they did before, unless the plan says otherwise.
 7. **Run** `type-check` and tests in every repo, then go to stage 4.
 

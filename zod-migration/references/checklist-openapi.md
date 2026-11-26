@@ -1,5 +1,7 @@
 # Checklist: OpenAPI, Swagger, and JSON Schema (stage 8)
 
+Greenfield mode only. Brownfield slices skip stage 8 and record the swap under "Deferred to runtime" (S145).
+
 Check every line against the plan or diff, and record each finding as fix-now, ask John, or log.
 
 Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-OPENAPI.md
@@ -62,7 +64,7 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-OPENAPI.md
 - [ ] **O6.2** ASK: if the source is open (`additionalProperties` absent or `true`) and stripping or rejecting unknown fields could break a hot path, ask John before writing a non-strict schema; an approved exception gets a code comment and ledger entry.
 - [ ] **O6.3** Each `.nullable()`, `.optional()`, or `.nullish()` traces to the source OpenAPI schema or real stored data; where the source stores `null`, the schema accepts `null`.
 - [ ] **O6.4** No loosening with `additionalProperties: true`, `.passthrough()`, or loose objects by default; fields are enumerated.
-- [ ] **O6.5** ASK: a partial read/stored projection of a record owned by another service may use `.loose()` on the schema itself (no second variable, type inferred from the plain shape), proposed to John first; create, update, and request schemas stay non-loose.
+- [ ] **O6.5** ASK: a partial read/stored projection of a core canonical object that other services write and many services read (ticket, project, product, location, vehicle) may use `.loose()` on the schema itself (no second variable, type inferred from the plain shape), proposed to John first; create, update, and request schemas stay non-loose.
 - [ ] **O6.6** Unreleased or in-development endpoints start strict and required, with no `unknown`-heavy shapes, no null-to-omit coercion, and no backward-compatibility code.
 - [ ] **O6.7** When the OpenAPI schema or a fixture has a field the contract lacks (or the reverse), check both sides and recommend per case whether to fix the contract, OpenAPI schema, or fixture.
 - [ ] **O6.8** Every field in the migrated schema traces to the legacy OpenAPI schema, stored data, or a stated requirement, and every removed field is justified.

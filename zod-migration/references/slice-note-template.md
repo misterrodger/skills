@@ -7,6 +7,8 @@ Copy this file to `~/Github/planning/zod-fullstack-type-safety/slices/<yyyy-mm-d
 
 Started <date>. Jira: <key or none>.
 
+Migration mode (confirmed <date>): greenfield / brownfield. Evidence: <release status, users, consumers>.
+
 ## Scope (confirmed <date>)
 
 | Repo | Files / handlers | Branch |
@@ -22,15 +24,15 @@ Out of scope, noted for later:
 
 ## Strictness ledger
 
-| Object | Schema | Mode | Source evidence | Approved by user | Unmet tighten-triggers | Last reviewed |
+| Object | Schema | Strictness | Source evidence | Approved by user | Unmet tighten-triggers | Last reviewed |
 | --- | --- | --- | --- | --- | --- | --- |
 |  |  | strict / non-strict (why) |  | n/a for strict |  |  |
 
 ## Optional fields (stage 5)
 
-| Schema | Field | Modifier | Source evidence | Decision |
-| --- | --- | --- | --- | --- |
-|  |  | optional / nullable / nullish |  | keep / required / union / nullable + coerce to undefined |
+| Schema | Field | Modifier | Source evidence | Clear via null? (update payloads) | Decision |
+| --- | --- | --- | --- | --- | --- |
+|  |  | optional / nullable / nullish |  | yes (keep null, comment) / no (greenfield: coerce to undefined) / n/a | keep / required / union / nullish (brownfield) / nullish + coerce to undefined (greenfield) |
 
 ## Vague types (stage 5)
 
@@ -67,7 +69,13 @@ Out of scope, noted for later:
 
 ## Still legacy next door
 
-## OpenAPI (stage 8)
+## Deferred to runtime (brownfield)
+
+| Item | Kind | Where | Prerequisite before switching on |
+| --- | --- | --- | --- |
+|  | parse point / null-to-undefined transform / loose candidate / OpenAPI swap and `ValidateSchema` retirement |  |  |
+
+## OpenAPI (stage 8, greenfield)
 
 Baseline file: <path>. Drift test: <path>. Merge function: <path or n/a>.
 ```

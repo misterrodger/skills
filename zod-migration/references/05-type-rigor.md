@@ -2,11 +2,11 @@
 
 A green `type-check` still allows mostly-optional schemas, `any`, `object`, `Record<string, any>` and untyped collections. This stage removes them before human review. Work contracts first, then upstream reuse, then the application as a last resort.
 
-Read [checklist-schemas-and-types.md](checklist-schemas-and-types.md), sections 1, 2, 3, 4, 6, 8 and 12, and the `jsdoc` and `typescript-type-safety` skills.
+Read [checklist-schemas-and-types.md](checklist-schemas-and-types.md), sections 1, 2, 3, 4, 6, 8 and 12, [null-handling.md](null-handling.md), and the `jsdoc` and `typescript-type-safety` skills.
 
 **You can still change `-utils` and `-dao` in this stage.** Moving a type upstream is the point of the stage, not a follow-up. Every upstream change loops back through stage 3 propagation and stage 4.
 
-Null policy: **undefined only in application code.** `null` appears only on fields the DB or an external source can store as `null`, and is coerced to `undefined` at the parse boundary where one exists. No `?? null` and no new `| null` in app code.
+Null policy: `null` appears only on fields a request, the DB or an external source can actually carry as `null`. **Brownfield** describes it as it is: `.nullish()`, types from `z.infer`, and no runtime change to strip or coerce it. **Greenfield** coerces it to `undefined` at the parse boundary, so application code sees `undefined` only. No `?? null` in either mode, and no new `| null` in greenfield app code.
 
 ## Pass 1: optional and nullable audit
 
@@ -14,8 +14,8 @@ For every Zod schema the slice added or changed, list every `.optional()`, `.nul
 
 1. **Does it have to be optional?** Check the JSON/OpenAPI `required` list, DAO defaults (S35), mapper output and stored data. Make it required where every writer sets it.
 2. **Is it a discriminated union in disguise?** Look for optional fields that co-vary: a JSON schema `oneOf`, mapper branches on a field, or groups always set together (for example freight `price`/`pay` versus `ranges`/`rangeRateType`). Model them as `z.discriminatedUnion` on a real discriminator, or a `z.union` of strict objects when there is none. Build each variant from a shared base with `.extend`. On legacy objects, propose it, ask, and land it in its own commit behind the stage 0 tests (S27).
-3. **Should it be nullable instead?** Trace the field to its source. A value read from DynamoDB or Aurora that can be stored as `null` is `.nullable()` or `.nullish()` on the stored/read schema, not `.optional()`. Create and update input schemas keep the API's rules.
-4. **Coerce null to undefined at the boundary.** For each nullable field, check whether a runtime parse exists on that path (handler, DAO or response parse). If it does, propose `.nullish().transform(value => value ?? undefined)` in the contract so `z.output` is `T | undefined`, and record it under "Transform candidates". If there is no parse yet, log it as the first tightening once there is. Ask before changing a legacy response shape.
+3. **Should it be nullable instead?** Trace the field to its source. A value read from DynamoDB or Aurora that can be stored as `null` is `.nullable()` or `.nullish()` on the stored/read schema, not `.optional()`. On a request schema that replaces `ValidateSchema`, follow its `skipNullCheck` flag ([null-handling.md](null-handling.md)): by default every optional field is `.nullish()`, and `.optional()` only where the flag is `false`.
+4. **Coerce null to undefined at the boundary (greenfield only).** In greenfield, for each nullable field on a path with a runtime parse (handler, DAO or response parse), use `coerceToUndefined(schema)` from `zod-contracts/_common` so `z.output` is `T | undefined`, and record it under "Transform candidates". The one exception is an update (PATCH) field the caller must be able to clear: it keeps `null` with no transform and a `// Send null to unset.` comment ([null-handling.md](null-handling.md), section 4). Mark each update field in the "Optional fields" table. In brownfield, write `.nullish()` with no transform, record each coercion candidate in "Deferred to runtime", and change no runtime code to strip or coerce null. When a type error shows that null really flows further (for example into a stored record), widen the downstream type to `.nullish()` rather than changing the code. Ask before changing a legacy response shape.
 5. **Refinements.** Remove `.refine` and `.superRefine` unless the user approves that specific one. Cross-field logic stays in application code: split the schema (or use a union) and let the code branch.
 
 ## Pass 2: scan and reuse

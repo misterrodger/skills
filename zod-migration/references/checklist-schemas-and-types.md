@@ -38,13 +38,15 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-SCHEMAS-AND-T
 
 - [ ] **S25** Every schema is `z.strictObject`, consistently applied, required where evidence says required. ASK: before any non-strict schema (loose, open, compatibility-optional, legacy-mirroring); if approved, add a code comment, slice note and strictness-ledger entry.
 - [ ] **S25** The existing JSON/OpenAPI schema is the first evidence for required and nullable fields. On revisit, ask John again only if something changed.
-- [ ] **S26** Greenfield, dark or unreleased schemas: fields required unless clearly optional, no mostly-optional objects, no `unknown` or loose objects, no backward-compat branches, legacy fallbacks or coercion.
+- [ ] **S26** Greenfield-mode schemas: fields required unless clearly optional, no mostly-optional objects, no `unknown` or loose objects, no backward-compat branches, legacy fallbacks or coercion.
 - [ ] **S27** Each pass lists concrete tightenings and questions every optional field. For legacy objects, a tightening lands only in its own commit, backed by evidence.
 - [ ] **S28** Status and enum-like fields are literals or enums in the -utils schema; a deliberately narrow union is documented so widening needs an explicit type change.
 - [ ] **S29** Optional fields use `.optional()` / `field?: T` with no `.nullable()`, `| null` or `| undefined` unless the runtime produces it; parameters don't accept both null and undefined unless callers pass both.
-- [ ] **S30** Each `.nullable()`/`.nullish()` traces to the existing OpenAPI schema or real stored data; there, keep nullable rather than `.optional()`. In greenfield or dark code, prefer omission.
+- [ ] **S30** Each `.nullable()`/`.nullish()` traces to the existing OpenAPI schema or real stored data; there, keep nullable rather than `.optional()`. In greenfield code, prefer omission.
+- [ ] **S146** The handler's `ValidateSchema` call was checked for `skipNullCheck`. A request schema replacing it is `.nullish()` on every optional field when the flag is absent or `true` (the default), and `.optional()` when it is `false`. Required fields stay required either way.
+- [ ] **S147** In an update (PATCH) request schema, a field the caller must be able to clear keeps `null`: `.nullish()` with no transform and a `// Send null to unset.` comment. In greenfield, every other optional field is `coerceToUndefined(schema)` from `zod-contracts/_common` (never a hand-written transform), and a handler that spreads the payload onto the stored record merges with `omitBy(payload, isUndefined)`, because the coerced key stays present as `undefined`. In brownfield, every optional field is `.nullish()` with no transform, the handler types the payload with `z.infer`, and its runtime merge is unchanged. Each field's choice is in the "Optional fields" table and was confirmed by the user.
 - [ ] **S31** For `.nullable().optional()` fields, consider a null-to-undefined transform and confirm its effect on the inferred type; on legacy objects this is a later tightening.
-- [ ] **S32** No `.passthrough()` and no `additionalProperties: true`. `z.looseObject` only on an approved legacy partial read projection, applied directly to that schema, with a comment saying it is transitional.
+- [ ] **S32** No `.passthrough()` and no `additionalProperties: true`. A loose read schema only on an approved partial read projection of a core canonical object that other services write and many services read (ticket, project, product, location, vehicle), applied directly to that schema, with a comment saying it is transitional. In brownfield mode it is recorded as a candidate, not written.
 - [ ] **S33** No type or schema is widened (`| string`, `| undefined`, new optional property, `??` fallback) to silence the checker; validate at the hinges and trust downstream.
 - [ ] **S34/S127** ASK: before making a field optional to reduce churn. Every intentionally optional field has a one-line comment naming why and its source contract or the record variants lacking it.
 - [ ] **S35** Where DAO defaults guarantee a value, make the persisted/read schema required and leave create-input fields as they are.
@@ -144,14 +146,14 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-SCHEMAS-AND-T
 - [ ] **S109/S130** Handlers parse `request.payload` with the shared schema at entry into a new `const parsedRequest` (never reassign `request`) and use it downstream. Report bugs found to John.
 - [ ] **S110** Hand-written validation of external data becomes a parse against a -utils schema; during migration remove only validation that is obviously and simply redundant.
 - [ ] **S111** No type error is fixed with a loose local type plus manual checks; use or extend a -utils schema and parse strictly.
-- [ ] **S112** In greenfield or dark code, remove guards, `??` fallbacks, optional defaults and re-validation for states the types rule out; keep defensive checks only where integrity or concurrency requires.
+- [ ] **S112** In greenfield code, remove guards, `??` fallbacks, optional defaults and re-validation for states the types rule out; keep defensive checks only where integrity or concurrency requires.
 - [ ] **S113** No `{...(x !== undefined ? { x } : {})}`; make the value required at the caller.
 - [ ] **S114** Delete defensive-only files and their tests; add no helper doing shape/stop validation or business logic such as retiming.
 - [ ] **S115** Fix type errors by improving the upstream type first. ASK: before stripping an existing guard on an unparsed or legacy path, and before adding any checker-only runtime guard (last resort).
 - [ ] **S116** Typing diffs add no unrequested behaviour changes, such as new `return null` guards.
-- [ ] **S117** The early phase includes at least one real runtime parse; frontend HTTP calls annotate requests with the derived type at the call site and parse responses with the shared schema.
+- [ ] **S117** Greenfield: the early phase includes at least one real runtime parse; frontend HTTP calls annotate requests with the derived type at the call site and parse responses with the shared schema.
 - [ ] **S118** Response parsing happens inline in the existing helper before its return, with no separate `parseResponse` helper.
-- [ ] **S119** A handler keeping `ValidateSchema` also parses with a -utils Zod schema, reusing an existing one.
+- [ ] **S119** Greenfield: a handler keeping `ValidateSchema` also parses with a -utils Zod schema, reusing an existing one.
 - [ ] **S120** No schema for data that doesn't need parsing yet, unless a minimal one already exists in -utils.
 - [ ] **S122** No new error-format helpers (`formatInternalError`, BadRequest mapping, readable-error packages) in migration PRs; call Zod inline and defer to the structured error-handling work.
 - [ ] **S123** Type-safe code uses connex-api-node-v4 `NotFound`/`BadRequest` declarations; SDK error classes are not modified; deprecated versions are not used.
@@ -172,7 +174,7 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-SCHEMAS-AND-T
 
 - [ ] **S135** Every optional field is justified by evidence (JSON schema `required`, DAO defaults, mappers, stored data). Fields every writer sets are required.
 - [ ] **S136** Co-varying optional fields (a `oneOf`, mapper branches, groups always set together) become a `z.discriminatedUnion`, or a `z.union` of strict objects, built from a shared base with `.extend`. On legacy objects, ask and land it in its own commit.
-- [ ] **S137** Stored/read schemas mark fields the DB can hold as `null` as `.nullable()`/`.nullish()`, not `.optional()`. Where a runtime parse exists, the contract coerces them to `undefined` (`.nullish().transform(value => value ?? undefined)`), so app code receives `undefined` only.
+- [ ] **S137** Stored/read schemas mark fields the DB can hold as `null` as `.nullable()`/`.nullish()`, not `.optional()`. In greenfield, where a runtime parse exists, the contract coerces them to `undefined` with `coerceToUndefined(schema)` from `zod-contracts/_common`, so app code receives `undefined` only. In brownfield they stay `.nullish()`.
 - [ ] **S138** No `.refine` or `.superRefine` without the user's approval. Cross-field logic stays in application code; split schemas instead.
 - [ ] **S139** No `?? null` and no new `| null` in application code. Under `noUncheckedIndexedAccess`, model the absent case as `undefined`: destructure (`const [latest] = sorted;`), let the return type be `T | undefined`, and make callers handle it or fail fast. Never `!`.
 - [ ] **S140** No `any`, `object`, `Record<string, any>`, `[key: string]: unknown` or untyped `new Map()`/`new Set()` remains without a ledger row and outcome.
@@ -180,3 +182,8 @@ Quotes and sources: ~/Github/planning/zod-migration-skill/FEEDBACK-SCHEMAS-AND-T
 - [ ] **S142** A type import that collides with a runtime `require` is aliased (`Product as ProductRecord` beside the `Product` DAO).
 - [ ] **S143** A `@returns` or `@param` sits in the JSDoc block directly above its declaration; stacked blocks are merged, because only the nearest one is checked.
 - [ ] **S144** Local app typedefs exist only after the user agrees the type has no upstream home in this slice: fields the code reads, no index signature, defined once and shared with `@import`.
+
+## 13. Migration mode
+
+- [ ] **S145** Brownfield slices add no runtime `parse`/`safeParse`, keep `ValidateSchema` and the JSON schemas, and skip the OpenAPI swap. Every parse point, null-to-undefined transform, loose candidate and the `createDocument` swap is in the slice note's "Deferred to runtime" table. The contracts and types are as strict as greenfield's. Brownfield schemas describe null with `.nullish()` and no transform, and no runtime code is changed to strip or coerce it.
+- [ ] **S148** The two known `ValidateSchema` differences adopt Zod's behaviour: a PATCH payload of only `null`s is accepted, and `null` array elements are rejected. There is no handling code and no test that pins the old behaviour. A brownfield slice lists both under "Deferred to runtime" as expected behaviour changes. Shadow parsing runs before `ValidateSchema` (or logs in its catch) and logs both outcomes.

@@ -1,0 +1,9 @@
+[project]
+name = "dependency-impact-baseline"
+version = "0.1.0"
+description = "Snapshot dependency health across Command Cloud repos for the Dependabot rollout baseline."
+requires-python = ">=3.12"
+dependencies = [
+  "matplotlib>=3.9",
+  "pyyaml>=6",
+]

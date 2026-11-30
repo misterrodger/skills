@@ -1,0 +1,38 @@
+settings:
+  org: Command-Cloud
+  local_root: ~/Github/Command_Alkon
+  aws_profile: default
+  aws_region: us-west-2
+  # Lambda inventory + cold starts per account. Add a prod profile here when one is available, e.g.
+  # - { label: prod-nam, profile: prod, region: us-east-1 }
+  aws_accounts:
+    - { label: dev, profile: default, region: us-west-2 }
+  artifact_bucket: cai-connex-builds
+  pr_history_days: 365
+  ci_days: 30
+  ci_sample_runs: 5
+  cold_start_days: 7
+  max_workers: 8
+
+# packages: optional override; default is auto-detected from ".", "backend", "frontend"
+# lambdas: optional override; default is functions named <repo> or <repo>-* in aws_region
+repos:
+  - { name: cds-waste-compliance-utils, group: waste-compliance, kind: library }
+  - { name: cds-waste-compliance-exp, group: waste-compliance, kind: experience }
+  - { name: cds-waste-compliance-service, group: waste-compliance, kind: service }
+  - { name: cds-dispatch-service, group: dispatch, kind: service }
+  - { name: cds-dispatch-exp, group: dispatch, kind: experience }
+  - { name: connex-dispatch-node-v4, group: dispatch, kind: library }
+  - { name: cds-pricing, group: pricing, kind: service }
+  - { name: cds-bulk-materials-exp, group: bulk-materials, kind: experience }
+  - { name: cds-bulk-materials-service, group: bulk-materials, kind: service }
+  - { name: cds-connex-sales-quote-exp, group: sales-quote, kind: experience }
+  - { name: cds-connex-sales-quote-service, group: sales-quote, kind: service }
+  - { name: cds-bm-yard, group: bulk-materials, kind: service }
+  - { name: cds-company-admin, group: platform, kind: experience }
+  - { name: cds-setup-service, group: platform, kind: service }
+  - { name: cds-dashboards-exp, group: platform, kind: experience }
+  - { name: cds-resource-scheduler, group: platform, kind: library }
+  - { name: connex-utils-node-v4, group: sdk, kind: library }
+  - { name: connex-dao-node-v4, group: sdk, kind: library }
+  - { name: connex-asphalt-node-v4, group: sdk, kind: library }

@@ -16,6 +16,7 @@ UNITS = r"(?:ms|s|sec|min|h|mm|cm|m|km|kg|g|%|KB|MB|GB|TB|px|rem|em|°C|°F|psi|
 FENCE = re.compile(r"^\s*(```|~~~)")
 HEADING = re.compile(r"^\s*#{1,6}\s")
 TABLE_ROW = re.compile(r"^\s*\|")
+TABLE_SEPARATOR = re.compile(r"^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$")
 NUMBERED_ITEM = re.compile(r"^\s*(\d+|[a-zA-Z])[.)]\s+")
 BULLET_ITEM = re.compile(r"^\s*[-*+]\s+")
 BLOCKQUOTE = re.compile(r"^\s*>\s?")
@@ -67,14 +68,44 @@ def prose_for_vocabulary(text):
     return strip_markup(without)
 
 
-def blocks(lines):
+def table_cells(row):
+    cells, current, in_code = [], "", False
+    for char in row.strip().strip("|"):
+        if char == "`":
+            in_code = not in_code
+        if char == "|" and not in_code and not current.endswith("\\"):
+            cells.append(current.strip())
+            current = ""
+            continue
+        current += char
+    return cells + [current.strip()]
+
+
+def cell_blocks(lines, index, number):
+    following = lines[index + 1] if index + 1 < len(lines) else ""
+    if TABLE_SEPARATOR.match(lines[index]) or TABLE_SEPARATOR.match(following):
+        return []
+    return [
+        {"kind": "cell", "line": number, "text": cell}
+        for cell in table_cells(lines[index])
+        if ONE_WORD_PATTERNS[0].sub("", cell).strip(" -—")
+    ]
+
+
+def blocks(lines, tables=True):
     in_fence = False
     paragraph = []
-    for number, raw in enumerate(lines, start=1):
+    for index, raw in enumerate(lines):
+        number = index + 1
         if FENCE.match(raw):
             in_fence = not in_fence
             yield from flush(paragraph)
             paragraph = []
+            continue
+        if not in_fence and tables and TABLE_ROW.match(raw):
+            yield from flush(paragraph)
+            paragraph = []
+            yield from cell_blocks(lines, index, number)
             continue
         if in_fence or HEADING.match(raw) or TABLE_ROW.match(raw) or not raw.strip():
             yield from flush(paragraph)
@@ -190,9 +221,9 @@ def vocabulary_findings(block):
     return results
 
 
-def lint_text(text, text_type="auto"):
+def lint_text(text, text_type="auto", tables=True):
     results = []
-    for block in blocks(text.splitlines()):
+    for block in blocks(text.splitlines(), tables):
         results += length_findings(block, text_type)
         results += paragraph_findings(block)
         results += pattern_findings(block)
@@ -200,8 +231,8 @@ def lint_text(text, text_type="auto"):
     return sorted(results, key=lambda item: (item["line"], item["rule"]))
 
 
-def summary(results, text):
-    words = sum(word_count(sentence) for block in blocks(text.splitlines()) for sentence in sentences(block["text"]))
+def summary(results, text, tables=True):
+    words = sum(word_count(sentence) for block in blocks(text.splitlines(), tables) for sentence in sentences(block["text"]))
     errors = [item for item in results if item["severity"] == "error"]
     warnings = [item for item in results if item["severity"] == "warning"]
     return {"words": words, "errors": len(errors), "warnings": len(warnings), "per_100_words": round(100 * len(errors) / words, 2) if words else 0.0, "known_exceptions": len(results) - len(errors) - len(warnings)}
@@ -224,6 +255,7 @@ def selftest():
         "Set up the queue before the release.": {"phrasal-verb"},
         "The `fetchQuoteLines()` function in `src/quote/lines.js` gives all the lines (and the totals) for one quote.": set(),
         "1. Remove the configuration file from the server and then start the service again so that the new values are in the cache.": {"sentence-length"},
+        "| Name | Note |\n| --- | --- |\n| `a | b` | The main cause; a timeout |": {"semicolon", "unapproved-word"},
     }
     failures = []
     for text, expected in cases.items():
@@ -240,13 +272,15 @@ def main():
     parser.add_argument("--type", choices=["auto", "procedure", "descriptive"], default="auto")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--max", type=float, help="Exit 1 if errors per 100 words is more than this value.")
+    parser.add_argument("--skip-tables", action="store_true", help="Do not check the text in table cells.")
     parser.add_argument("--selftest", action="store_true")
     arguments = parser.parse_args()
     if arguments.selftest:
         sys.exit(selftest())
+    tables = not arguments.skip_tables
     sources = [(path, Path(path).read_text()) for path in arguments.paths if path != "-"] or [("stdin", sys.stdin.read())]
-    reports = [(path, lint_text(text, arguments.type), text) for path, text in sources]
-    totals = [(path, results, summary(results, text)) for path, results, text in reports]
+    reports = [(path, lint_text(text, arguments.type, tables), text) for path, text in sources]
+    totals = [(path, results, summary(results, text, tables)) for path, results, text in reports]
     if arguments.json:
         print(json.dumps([{"path": path, "summary": total, "findings": results} for path, results, total in totals], indent=2))
     else:

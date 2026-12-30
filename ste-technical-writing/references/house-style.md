@@ -1,6 +1,6 @@
 # House style: rules that are not STE
 
-STE does not give rules for structure, formatting, abbreviations, or evidence. These house rules come from `~/Github/command_planning/STYLE.md`. They apply together with STE.
+STE does not give rules for structure, formatting, abbreviations, or evidence. These house rules come from `~/Github/planning/STYLE.md`. They apply together with STE.
 
 ## Structure
 

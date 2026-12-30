@@ -65,4 +65,4 @@ Show only the items that need John's judgement, in the format of [review-format.
 ## Relation to other skills
 
 - For general prose that is not technical documentation, use `writing-clearly-and-concisely`.
-- The house rules come from `~/Github/command_planning/STYLE.md`. If you change a house rule, change it in both places.
+- The house rules come from `~/Github/planning/STYLE.md`. If you change a house rule, change it in both places.
